@@ -12,6 +12,7 @@ import MenuItem from "@mui/material/MenuItem";
 import logo from "../Assets/images/logo.png";
 import LogoutIcon from "@mui/icons-material/Logout";
 import ShoppingCartIcon from "@mui/icons-material/ShoppingCart";
+import AdminIcon from "@mui/icons-material/AdminPanelSettings";
 import { Link } from "react-router-dom";
 
 const pages = ["Home", "About", "Gallary", "Contact", "Services","My Orders"];
@@ -116,6 +117,27 @@ const Navbar = () => {
               flexShrink: 0,
             }}
           >
+            {/* Admin Panel Link */}
+            <Link to="/admin">
+              <Button
+                variant="outlined"
+                sx={{
+                  color: "#666",
+                  borderColor: "#666",
+                  height: 38,
+                  fontSize: { xs: 12, md: 14 },
+                  whiteSpace: "nowrap",
+                  "&:hover": { 
+                    color: "#CE3D3C",
+                    borderColor: "#CE3D3C"
+                  }
+                }}
+                startIcon={<AdminIcon sx={{ fontSize: 18 }} />}
+              >
+                Admin
+              </Button>
+            </Link>
+
             <LogoutIcon
               sx={{
                 color: "gray",

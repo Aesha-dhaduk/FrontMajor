@@ -1,4 +1,4 @@
-import { Box, Container, TextField, Typography } from "@mui/material";
+import { Box, Container, TextField, Typography, Alert, CircularProgress } from "@mui/material";
 import React, { useState } from "react";
 import Button from "@mui/material/Button";
 import { Link, useNavigate } from "react-router-dom";
@@ -17,6 +17,9 @@ const Registration = () => {
     country: "",
     regionstate: "",
   });
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
 
   const navigate = useNavigate();
 
@@ -26,33 +29,86 @@ const Registration = () => {
   }
 
   function handleSubmit() {
+    // Clear previous messages
+    setError("");
+    setSuccess("");
+    
     // basic validation
-    if (!user.email || !user.password) {
-      alert("Email and password are required");
+    if (!user.firstname || !user.lastname || !user.email || !user.password) {
+      setError("All required fields must be filled");
       return;
     }
 
     if (user.password.length < 6) {
-      alert("Password must be at least 6 characters");
+      setError("Password must be at least 6 characters");
       return;
     }
 
+    if (!user.email.includes("@")) {
+      setError("Please enter a valid email address");
+      return;
+    }
+
+    setLoading(true);
+
+    // Prepare user data for backend
+    const userData = {
+      firstName: user.firstname,
+      lastName: user.lastname,
+      email: user.email,
+      password: user.password,
+      address: user.address,
+      city: user.city,
+      postCode: user.postcode,
+      country: user.country,
+      regionState: user.regionstate,
+      isAdmin: false
+    };
+
+    // Call your backend API
+    console.log('Attempting registration with data:', userData);
+    
     axios
-      .post(
-        "https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=AIzaSyC0oIrrNsSybd7xwTMdzXhPU79wuXXUeBQ",
-        {
-          email: user.email,
-          password: user.password,
-          returnSecureToken: true,
-        }
-      )
+      .post("http://localhost:9090/user/register", userData)
       .then((res) => {
-        sessionStorage.setItem("token", res.data.idToken);
-        navigate("/log");
+        console.log('Registration response:', res.data);
+        setLoading(false);
+        setSuccess("Registration successful! Redirecting to login...");
+        
+        // Store token if returned
+        if (res.data.token) {
+          localStorage.setItem("authToken", res.data.token);
+        }
+        
+        // Redirect to login after 2 seconds
+        setTimeout(() => {
+          navigate("/login");
+        }, 2000);
       })
       .catch((err) => {
-        console.error("Firebase Error:", err.response?.data || err.message);
-        alert(err.response?.data?.error?.message || "Signup failed");
+        setLoading(false);
+        console.error("Registration error:", err);
+        console.error("Error details:", {
+          message: err.message,
+          response: err.response?.data,
+          status: err.response?.status,
+          config: err.config
+        });
+        
+        // Handle different error types
+        if (err.response) {
+          if (err.response.status === 400) {
+            setError(err.response.data.message || "User already exists or invalid data");
+          } else if (err.response.status === 500) {
+            setError("Server error. Please try again later.");
+          } else {
+            setError("Registration failed. Please try again.");
+          }
+        } else if (err.request) {
+          setError("Network error. Please check your connection and ensure backend is running on port 9090.");
+        } else {
+          setError("An unexpected error occurred. Check console for details.");
+        }
       });
   }
 
@@ -65,17 +121,27 @@ const Registration = () => {
               height: 820,
               width: 750,
               border: "2px solid #E9E9E9",
-              ml: 25,
-              mt: 10,
+              borderRadius: "10px",
+              marginTop: "50px",
+              marginBottom: "50px",
+              padding: "20px",
             }}
           >
-            <div className="logo">
-              <img
-                src={logo}
-                style={{ marginLeft: 270, marginTop: 35 }}
-                alt="logo"
-              />
-            </div>
+            {/* Error and Success Messages */}
+            {error && (
+              <Alert severity="error" sx={{ mb: 2 }}>
+                {error}
+              </Alert>
+            )}
+            {success && (
+              <Alert severity="success" sx={{ mb: 2 }}>
+                {success}
+              </Alert>
+            )}
+
+            <Box sx={{ display: "flex", justifyContent: "center", mb: 3 }}>
+              <img src={logo} alt="Logo" style={{ height: "100px" }} />
+            </Box>
 
             {/* First + Last name */}
             <Box sx={{ display: "flex", justifyContent: "center", gap: 7, mt: 5 }}>
@@ -208,10 +274,15 @@ const Registration = () => {
                   mt: 5,
                 }}
                 onClick={handleSubmit}
+                disabled={loading}
               >
-                Signup
+                {loading ? (
+                  <CircularProgress size={24} color="inherit" />
+                ) : (
+                  "Signup"
+                )}
               </Button>
-              <Link to={"/log"} style={{ textDecoration: "none" }}>
+              <Link to={"/login"} style={{ textDecoration: "none" }}>
                 <Typography
                   sx={{
                     mr: 3.2,

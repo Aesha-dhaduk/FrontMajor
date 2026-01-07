@@ -2,16 +2,15 @@ import React from 'react'
 import { Navigate, Outlet } from 'react-router-dom'
 
 const PrivateRoute = () => {
-    const auth = sessionStorage.getItem("token")
+    const token = sessionStorage.getItem("authToken") || localStorage.getItem("authToken")
   return (
     <div>
-        {auth ? <Outlet/> : <Navigate to='/log'/>}
+        {token ? <Outlet/> : <Navigate to='/log'/>}
     </div>
   )
 }
 
 export default PrivateRoute
-
 
 
 
