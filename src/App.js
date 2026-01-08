@@ -29,7 +29,6 @@ import AddProduct from "./Components/AddProduct";
 import AdminLayout from "./Components/AdminLayout";
 import AdminDashboard from "./Components/AdminDashboard";
 import RegisteredUsers from "./Components/RegisteredUsers";
-import AddProductForm from "./Components/AddProductForm";
 import ProductList from "./Components/ProductList";
 import ReservationRecords from "./Components/ReservationRecords";
 import ContactMessages from "./Components/ContactMessages";
@@ -69,7 +68,7 @@ function App() {
           <Route path="/admin" element={<AdminLayout><AdminDashboard /></AdminLayout>}/>
           <Route path="/admin/dashboard" element={<AdminLayout><AdminDashboard /></AdminLayout>}/>
           <Route path="/admin/users" element={<AdminLayout><RegisteredUsers /></AdminLayout>}/>
-          <Route path="/admin/add-product" element={<AdminLayout><AddProductForm /></AdminLayout>}/>
+          <Route path="/admin/add-product" element={<AdminLayout><AddProduct /></AdminLayout>}/>
           <Route path="/admin/products" element={<AdminLayout><ProductList /></AdminLayout>}/>
           <Route path="/admin/reservations" element={<AdminLayout><ReservationRecords /></AdminLayout>}/>
           <Route path="/admin/messages" element={<AdminLayout><ContactMessages /></AdminLayout>}/>
