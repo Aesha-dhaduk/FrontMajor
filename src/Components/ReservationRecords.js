@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import axios from 'axios';
 import {
   Box,
   Typography,
@@ -49,84 +50,35 @@ const ReservationRecords = () => {
   const [viewDialogOpen, setViewDialogOpen] = useState(false);
   const [successMessage, setSuccessMessage] = useState('');
 
+  console.log('ReservationRecords component rendered');
+  console.log('Environment API URL:', process.env.REACT_APP_API_URL);
+
   useEffect(() => {
+    console.log('useEffect triggered, calling fetchReservations');
     fetchReservations();
+  }, []);
+
+  // Add refresh every 30 seconds
+  useEffect(() => {
+    const interval = setInterval(() => {
+      console.log('Auto-refreshing reservations...');
+      fetchReservations();
+    }, 30000);
+
+    return () => clearInterval(interval);
   }, []);
 
   const fetchReservations = async () => {
     try {
       setLoading(true);
-      // Mock data - replace with actual API call
-      const mockReservations = [
-        {
-          id: 1,
-          name: 'John Doe',
-          email: 'john.doe@example.com',
-          phone: '+1234567890',
-          date: '2024-01-25',
-          time: '19:00',
-          guests: 4,
-          status: 'confirmed',
-          specialRequests: 'Window seat preferred, vegetarian options',
-          tableNumber: 'T5',
-          createdAt: '2024-01-20 10:30 AM',
-        },
-        {
-          id: 2,
-          name: 'Jane Smith',
-          email: 'jane.smith@example.com',
-          phone: '+1234567891',
-          date: '2024-01-25',
-          time: '20:30',
-          guests: 2,
-          status: 'pending',
-          specialRequests: 'Anniversary celebration',
-          tableNumber: 'T3',
-          createdAt: '2024-01-21 14:15 PM',
-        },
-        {
-          id: 3,
-          name: 'Bob Johnson',
-          email: 'bob.johnson@example.com',
-          phone: '+1234567892',
-          date: '2024-01-24',
-          time: '18:00',
-          guests: 6,
-          status: 'confirmed',
-          specialRequests: 'Birthday party - need cake',
-          tableNumber: 'T8',
-          createdAt: '2024-01-19 09:45 AM',
-        },
-        {
-          id: 4,
-          name: 'Alice Brown',
-          email: 'alice.brown@example.com',
-          phone: '+1234567893',
-          date: '2024-01-26',
-          time: '19:30',
-          guests: 3,
-          status: 'cancelled',
-          specialRequests: 'None',
-          tableNumber: 'T2',
-          createdAt: '2024-01-22 16:20 PM',
-        },
-        {
-          id: 5,
-          name: 'Charlie Wilson',
-          email: 'charlie.wilson@example.com',
-          phone: '+1234567894',
-          date: '2024-01-25',
-          time: '21:00',
-          guests: 2,
-          status: 'confirmed',
-          specialRequests: 'Allergic to nuts',
-          tableNumber: 'T6',
-          createdAt: '2024-01-23 11:10 AM',
-        },
-      ];
-      setReservations(mockReservations);
+      console.log('Fetching reservations from:', `${process.env.REACT_APP_API_URL}/reservation/`);
+      const response = await axios.get(`${process.env.REACT_APP_API_URL}/reservation/`);
+      console.log('API Response:', response);
+      console.log('Reservations data:', response.data.data);
+      setReservations(response.data.data);
     } catch (error) {
       console.error('Error fetching reservations:', error);
+      console.error('Error details:', error.response);
     } finally {
       setLoading(false);
     }
@@ -159,24 +111,21 @@ const ReservationRecords = () => {
     setViewDialogOpen(true);
   };
 
-  const handleConfirmReservation = async (reservationId) => {
+  const handleDeleteReservation = async (reservationId) => {
     try {
-      // Simulate API call
-      await new Promise(resolve => setTimeout(resolve, 1000));
-      
-      setReservations(prev => 
-        prev.map(reservation => 
-          reservation.id === reservationId 
-            ? { ...reservation, status: 'confirmed' }
-            : reservation
-        )
-      );
-      
-      setSuccessMessage('Reservation confirmed successfully!');
+      await axios.delete(`${process.env.REACT_APP_API_URL}/reservation/${reservationId}`);
+      setSuccessMessage('Reservation deleted successfully!');
+      fetchReservations(); // Refresh list
       setTimeout(() => setSuccessMessage(''), 3000);
     } catch (error) {
-      console.error('Error confirming reservation:', error);
+      console.error('Error deleting reservation:', error);
     }
+  };
+
+  const handleRefresh = () => {
+    setSuccessMessage('Data refreshed successfully!');
+    fetchReservations();
+    setTimeout(() => setSuccessMessage(''), 2000);
   };
 
   const handleChangePage = (event, newPage) => {
@@ -184,10 +133,10 @@ const ReservationRecords = () => {
   };
 
   const filteredReservations = reservations.filter((reservation) =>
-    reservation.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    `${reservation.firstName} ${reservation.lastName}`.toLowerCase().includes(searchTerm.toLowerCase()) ||
     reservation.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    reservation.phone.includes(searchTerm) ||
-    reservation.status.toLowerCase().includes(searchTerm.toLowerCase())
+    reservation.contact.includes(searchTerm) ||
+    reservation.time.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
   const paginatedReservations = filteredReservations.slice(
@@ -195,10 +144,24 @@ const ReservationRecords = () => {
     page * rowsPerPage
   );
 
+  console.log('Current reservations state:', reservations);
+  console.log('Filtered reservations:', filteredReservations);
+  console.log('Paginated reservations:', paginatedReservations);
+
   if (loading) {
     return (
       <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: 400 }}>
         <CircularProgress />
+      </Box>
+    );
+  }
+
+  if (reservations.length === 0) {
+    return (
+      <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: 400 }}>
+        <Typography variant="h6" color="text.secondary">
+          No reservations found. Check console for debugging information.
+        </Typography>
       </Box>
     );
   }
@@ -231,9 +194,18 @@ const ReservationRecords = () => {
               }}
               sx={{ minWidth: 300 }}
             />
-            <Button variant="contained" sx={{ bgcolor: '#CC3333' }}>
-              New Reservation
-            </Button>
+            <Box sx={{ display: 'flex', gap: 2 }}>
+              <Button 
+                variant="outlined" 
+                onClick={handleRefresh}
+                sx={{ borderColor: '#CC3333', color: '#CC3333' }}
+              >
+                Refresh
+              </Button>
+              <Button variant="contained" sx={{ bgcolor: '#CC3333' }}>
+                New Reservation
+              </Button>
+            </Box>
           </Box>
 
           <TableContainer component={Paper}>
@@ -245,7 +217,7 @@ const ReservationRecords = () => {
                   <TableCell sx={{ fontWeight: 'bold' }}>Date</TableCell>
                   <TableCell sx={{ fontWeight: 'bold' }}>Time</TableCell>
                   <TableCell sx={{ fontWeight: 'bold' }}>Guests</TableCell>
-                  <TableCell sx={{ fontWeight: 'bold' }}>Table</TableCell>
+                  <TableCell sx={{ fontWeight: 'bold' }}>Contact</TableCell>
                   <TableCell sx={{ fontWeight: 'bold' }}>Status</TableCell>
                   <TableCell sx={{ fontWeight: 'bold' }}>Actions</TableCell>
                 </TableRow>
@@ -253,7 +225,7 @@ const ReservationRecords = () => {
               <TableBody>
                 {paginatedReservations.map((reservation) => (
                   <TableRow
-                    key={reservation.id}
+                    key={reservation._id}
                     sx={{
                       '&:hover': {
                         backgroundColor: 'rgba(204, 51, 51, 0.05)',
@@ -262,13 +234,13 @@ const ReservationRecords = () => {
                   >
                     <TableCell>
                       <Typography variant="body2" sx={{ fontWeight: 'bold' }}>
-                        #{reservation.id}
+                        {reservation.serialId || paginatedReservations.indexOf(reservation) + 1}
                       </Typography>
                     </TableCell>
                     <TableCell>
                       <Box>
                         <Typography variant="body2" sx={{ fontWeight: 'bold' }}>
-                          {reservation.name}
+                          {reservation.firstName} {reservation.lastName}
                         </Typography>
                         <Typography variant="caption" color="text.secondary">
                           {reservation.email}
@@ -278,7 +250,7 @@ const ReservationRecords = () => {
                     <TableCell>
                       <Box sx={{ display: 'flex', alignItems: 'center' }}>
                         <EventAvailable sx={{ fontSize: 16, mr: 1, color: '#666' }} />
-                        {reservation.date}
+                        {new Date(reservation.date).toLocaleDateString()}
                       </Box>
                     </TableCell>
                     <TableCell>
@@ -290,19 +262,18 @@ const ReservationRecords = () => {
                     <TableCell>
                       <Box sx={{ display: 'flex', alignItems: 'center' }}>
                         <People sx={{ fontSize: 16, mr: 1, color: '#666' }} />
-                        {reservation.guests}
+                        {reservation.peopleCount}
                       </Box>
                     </TableCell>
                     <TableCell>
                       <Typography variant="body2" sx={{ fontWeight: 'bold' }}>
-                        {reservation.tableNumber}
+                        {reservation.contact}
                       </Typography>
                     </TableCell>
                     <TableCell>
                       <Chip
-                        icon={getStatusIcon(reservation.status)}
-                        label={reservation.status}
-                        color={getStatusColor(reservation.status)}
+                        label="Confirmed"
+                        color="success"
                         size="small"
                         sx={{ fontWeight: 'bold' }}
                       />
@@ -318,24 +289,12 @@ const ReservationRecords = () => {
                             <Visibility />
                           </IconButton>
                         </Tooltip>
-                        <Tooltip title="Edit">
-                          <IconButton size="small" sx={{ color: '#4CAF50' }}>
-                            <Edit />
-                          </IconButton>
-                        </Tooltip>
-                        {reservation.status === 'pending' && (
-                          <Tooltip title="Confirm">
-                            <IconButton
-                              size="small"
-                              onClick={() => handleConfirmReservation(reservation.id)}
-                              sx={{ color: '#2196F3' }}
-                            >
-                              <CheckCircle />
-                            </IconButton>
-                          </Tooltip>
-                        )}
                         <Tooltip title="Delete">
-                          <IconButton size="small" sx={{ color: '#f44336' }}>
+                          <IconButton
+                            size="small"
+                            onClick={() => handleDeleteReservation(reservation._id)}
+                            sx={{ color: '#f44336' }}
+                          >
                             <Delete />
                           </IconButton>
                         </Tooltip>
@@ -372,13 +331,13 @@ const ReservationRecords = () => {
                   </Typography>
                   <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                     <Typography variant="body1">
-                      <strong>Name:</strong> {selectedReservation.name}
+                      <strong>Name:</strong> {selectedReservation.firstName} {selectedReservation.lastName}
                     </Typography>
                     <Typography variant="body1">
                       <strong>Email:</strong> {selectedReservation.email}
                     </Typography>
                     <Typography variant="body1">
-                      <strong>Phone:</strong> {selectedReservation.phone}
+                      <strong>Phone:</strong> {selectedReservation.contact}
                     </Typography>
                   </Box>
                 </Grid>
@@ -388,42 +347,22 @@ const ReservationRecords = () => {
                   </Typography>
                   <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                     <Typography variant="body1">
-                      <strong>Date:</strong> {selectedReservation.date}
+                      <strong>Date:</strong> {new Date(selectedReservation.date).toLocaleDateString()}
                     </Typography>
                     <Typography variant="body1">
                       <strong>Time:</strong> {selectedReservation.time}
                     </Typography>
                     <Typography variant="body1">
-                      <strong>Guests:</strong> {selectedReservation.guests}
+                      <strong>Guests:</strong> {selectedReservation.peopleCount}
                     </Typography>
                     <Typography variant="body1">
-                      <strong>Table:</strong> {selectedReservation.tableNumber}
-                    </Typography>
-                    <Typography variant="body1">
-                      <strong>Status:</strong>{' '}
-                      <Chip
-                        icon={getStatusIcon(selectedReservation.status)}
-                        label={selectedReservation.status}
-                        color={getStatusColor(selectedReservation.status)}
-                        size="small"
-                        sx={{ ml: 1 }}
-                      />
+                      <strong>ID:</strong> {selectedReservation.serialId || 'N/A'}
                     </Typography>
                   </Box>
                 </Grid>
-                {selectedReservation.specialRequests && (
-                  <Grid item xs={12}>
-                    <Typography variant="subtitle1" gutterBottom>
-                      Special Requests
-                    </Typography>
-                    <Typography variant="body1">
-                      {selectedReservation.specialRequests}
-                    </Typography>
-                  </Grid>
-                )}
                 <Grid item xs={12}>
                   <Typography variant="body2" color="text.secondary">
-                    <strong>Booked on:</strong> {selectedReservation.createdAt}
+                    <strong>Booked on:</strong> {new Date(selectedReservation.createdAt || Date.now()).toLocaleString()}
                   </Typography>
                 </Grid>
               </Grid>
@@ -432,18 +371,6 @@ const ReservationRecords = () => {
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setViewDialogOpen(false)}>Close</Button>
-          {selectedReservation?.status === 'pending' && (
-            <Button 
-              variant="contained" 
-              sx={{ bgcolor: '#4CAF50' }}
-              onClick={() => {
-                handleConfirmReservation(selectedReservation.id);
-                setViewDialogOpen(false);
-              }}
-            >
-              Confirm Reservation
-            </Button>
-          )}
         </DialogActions>
       </Dialog>
     </Box>
