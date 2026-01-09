@@ -50,18 +50,13 @@ const ReservationRecords = () => {
   const [viewDialogOpen, setViewDialogOpen] = useState(false);
   const [successMessage, setSuccessMessage] = useState('');
 
-  console.log('ReservationRecords component rendered');
-  console.log('Environment API URL:', process.env.REACT_APP_API_URL);
-
   useEffect(() => {
-    console.log('useEffect triggered, calling fetchReservations');
     fetchReservations();
   }, []);
 
   // Add refresh every 30 seconds
   useEffect(() => {
     const interval = setInterval(() => {
-      console.log('Auto-refreshing reservations...');
       fetchReservations();
     }, 30000);
 
@@ -71,14 +66,10 @@ const ReservationRecords = () => {
   const fetchReservations = async () => {
     try {
       setLoading(true);
-      console.log('Fetching reservations from:', `${process.env.REACT_APP_API_URL}/reservation/`);
       const response = await axios.get(`${process.env.REACT_APP_API_URL}/reservation/`);
-      console.log('API Response:', response);
-      console.log('Reservations data:', response.data.data);
       setReservations(response.data.data);
     } catch (error) {
       console.error('Error fetching reservations:', error);
-      console.error('Error details:', error.response);
     } finally {
       setLoading(false);
     }
@@ -143,10 +134,6 @@ const ReservationRecords = () => {
     (page - 1) * rowsPerPage,
     page * rowsPerPage
   );
-
-  console.log('Current reservations state:', reservations);
-  console.log('Filtered reservations:', filteredReservations);
-  console.log('Paginated reservations:', paginatedReservations);
 
   if (loading) {
     return (
