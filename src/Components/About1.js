@@ -6,7 +6,7 @@ import Button from "@mui/material/Button";
 import m1 from "../Assets/images/m1.jpg";
 import { Link } from "react-router-dom";
 
-// trytyr
+// now
 
 const About1 = () => {
   return (
