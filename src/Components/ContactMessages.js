@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import axios from 'axios';
 import {
   Box,
   Typography,
@@ -55,75 +56,8 @@ const ContactMessages = () => {
   const fetchMessages = async () => {
     try {
       setLoading(true);
-      // Mock data - replace with actual API call
-      const mockMessages = [
-        {
-          id: 1,
-          name: 'John Doe',
-          email: 'john.doe@example.com',
-          phone: '+1234567890',
-          subject: 'Inquiry about private dining',
-          message: 'I would like to inquire about booking a private dining area for a corporate event on February 15th. We expect around 20 people and would like to discuss menu options.',
-          date: '2024-01-20',
-          time: '14:30',
-          status: 'unread',
-          priority: 'high',
-          category: 'reservation',
-        },
-        {
-          id: 2,
-          name: 'Jane Smith',
-          email: 'jane.smith@example.com',
-          phone: '+1234567891',
-          subject: 'Feedback on dining experience',
-          message: 'I had an amazing experience at your restaurant last weekend. The food was exceptional and the service was outstanding. Special thanks to Chef Michael for the vegetarian recommendations!',
-          date: '2024-01-19',
-          time: '09:15',
-          status: 'read',
-          priority: 'medium',
-          category: 'feedback',
-        },
-        {
-          id: 3,
-          name: 'Bob Johnson',
-          email: 'bob.johnson@example.com',
-          phone: '+1234567892',
-          subject: 'Catering quote request',
-          message: 'We are planning a wedding reception for June 20th and would like to receive a catering quote for approximately 150 guests. Please include options for vegetarian and gluten-free meals.',
-          date: '2024-01-18',
-          time: '16:45',
-          status: 'read',
-          priority: 'high',
-          category: 'catering',
-        },
-        {
-          id: 4,
-          name: 'Alice Brown',
-          email: 'alice.brown@example.com',
-          phone: '+1234567893',
-          subject: 'Allergy information',
-          message: 'My daughter has a severe nut allergy. Can you confirm that your kitchen can accommodate nut-free meal preparation? We are planning to visit this weekend.',
-          date: '2024-01-18',
-          time: '11:20',
-          status: 'replied',
-          priority: 'high',
-          category: 'dietary',
-        },
-        {
-          id: 5,
-          name: 'Charlie Wilson',
-          email: 'charlie.wilson@example.com',
-          phone: '+1234567894',
-          subject: 'Employment inquiry',
-          message: 'I am an experienced sous chef with 5 years of fine dining experience. I would like to inquire about any open positions in your kitchen team.',
-          date: '2024-01-17',
-          time: '10:30',
-          status: 'unread',
-          priority: 'medium',
-          category: 'employment',
-        },
-      ];
-      setMessages(mockMessages);
+      const response = await axios.get(`${process.env.REACT_APP_API_URL}/contact/`);
+      setMessages(response.data.data);
     } catch (error) {
       console.error('Error fetching messages:', error);
     } finally {
@@ -197,10 +131,8 @@ const ContactMessages = () => {
 
   const handleDelete = async (messageId) => {
     try {
-      // Simulate API call
-      await new Promise(resolve => setTimeout(resolve, 500));
-      
-      setMessages(prev => prev.filter(msg => msg.id !== messageId));
+      await axios.delete(`${process.env.REACT_APP_API_URL}/contact/${messageId}`);
+      fetchMessages(); // Refresh the list
     } catch (error) {
       console.error('Error deleting message:', error);
     }
@@ -213,8 +145,8 @@ const ContactMessages = () => {
   const filteredMessages = messages.filter((message) =>
     message.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
     message.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    message.subject.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    message.message.toLowerCase().includes(searchTerm.toLowerCase())
+    (message.comment && message.comment.toLowerCase().includes(searchTerm.toLowerCase())) ||
+    (message.contact && message.contact.includes(searchTerm))
   );
 
   const paginatedMessages = filteredMessages.slice(
@@ -274,17 +206,16 @@ const ContactMessages = () => {
               <TableBody>
                 {paginatedMessages.map((message) => (
                   <TableRow
-                    key={message.id}
+                    key={message._id}
                     sx={{
                       '&:hover': {
                         backgroundColor: 'rgba(204, 51, 51, 0.05)',
                       },
-                      backgroundColor: message.status === 'unread' ? 'rgba(204, 51, 51, 0.05)' : 'transparent',
                     }}
                   >
                     <TableCell>
                       <Typography variant="body2" sx={{ fontWeight: 'bold' }}>
-                        #{message.id}
+                        {paginatedMessages.indexOf(message) + 1}
                       </Typography>
                     </TableCell>
                     <TableCell>
@@ -299,15 +230,15 @@ const ContactMessages = () => {
                     </TableCell>
                     <TableCell>
                       <Typography variant="body2" sx={{ maxWidth: 200, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                        {message.subject}
+                        {message.comment ? message.comment.substring(0, 50) + '...' : 'No subject'}
                       </Typography>
                     </TableCell>
                     <TableCell>
                       <Chip
-                        label={message.category}
+                        label="General"
                         size="small"
                         sx={{
-                          bgcolor: getCategoryColor(message.category),
+                          bgcolor: '#757575',
                           color: 'white',
                           fontWeight: 'bold',
                         }}
@@ -315,8 +246,8 @@ const ContactMessages = () => {
                     </TableCell>
                     <TableCell>
                       <Chip
-                        label={message.priority}
-                        color={getPriorityColor(message.priority)}
+                        label="Normal"
+                        color="info"
                         size="small"
                         sx={{ fontWeight: 'bold' }}
                       />
@@ -324,24 +255,24 @@ const ContactMessages = () => {
                     <TableCell>
                       <Box sx={{ display: 'flex', flexDirection: 'column' }}>
                         <Typography variant="body2">
-                          {message.date}
+                          {new Date(message.createdAt || Date.now()).toLocaleDateString()}
                         </Typography>
                         <Typography variant="caption" color="text.secondary">
-                          {message.time}
+                          {new Date(message.createdAt || Date.now()).toLocaleTimeString()}
                         </Typography>
                       </Box>
                     </TableCell>
                     <TableCell>
                       <Chip
-                        label={message.status}
-                        color={getStatusColor(message.status)}
+                        label="Received"
+                        color="success"
                         size="small"
                         sx={{ fontWeight: 'bold' }}
                       />
                     </TableCell>
                     <TableCell>
                       <Box sx={{ display: 'flex', gap: 1 }}>
-                        <Tooltip title="View Message">
+                        <Tooltip title="View Details">
                           <IconButton
                             size="small"
                             onClick={() => handleViewMessage(message)}
@@ -350,24 +281,12 @@ const ContactMessages = () => {
                             <Visibility />
                           </IconButton>
                         </Tooltip>
-                        {message.status === 'unread' && (
-                          <Tooltip title="Mark as Read">
-                            <IconButton
-                              size="small"
-                              onClick={() => handleMarkAsRead(message.id)}
-                              sx={{ color: '#4CAF50' }}
-                            >
-                              <CheckCircle/>
-                            </IconButton>
-                          </Tooltip>
-                        )}
-                        <Tooltip title="Reply">
-                          <IconButton size="small" sx={{ color: '#2196F3' }}>
-                            <Reply />
-                          </IconButton>
-                        </Tooltip>
                         <Tooltip title="Delete">
-                          <IconButton size="small" sx={{ color: '#f44336' }}>
+                          <IconButton
+                            size="small"
+                            onClick={() => handleDelete(message._id)}
+                            sx={{ color: '#f44336' }}
+                          >
                             <Delete />
                           </IconButton>
                         </Tooltip>
@@ -416,7 +335,7 @@ const ContactMessages = () => {
                       </Typography>
                     </Box>
                     <Typography variant="body1">
-                      <strong>Phone:</strong> {selectedMessage.phone}
+                      <strong>Phone:</strong> {selectedMessage.contact}
                     </Typography>
                   </Box>
                 </Grid>
@@ -425,39 +344,12 @@ const ContactMessages = () => {
                     Message Details
                   </Typography>
                   <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                    <Typography variant="body1">
-                      <strong>Subject:</strong> {selectedMessage.subject}
-                    </Typography>
-                    <Box sx={{ display: 'flex', gap: 1, mb: 1 }}>
-                      <Chip
-                        label={selectedMessage.category}
-                        size="small"
-                        sx={{
-                          bgcolor: getCategoryColor(selectedMessage.category),
-                          color: 'white',
-                        }}
-                      />
-                      <Chip
-                        label={selectedMessage.priority}
-                        color={getPriorityColor(selectedMessage.priority)}
-                        size="small"
-                      />
-                    </Box>
                     <Box sx={{ display: 'flex', alignItems: 'center' }}>
                       <AccessTime sx={{ mr: 1, color: '#666' }} />
                       <Typography variant="body2">
-                        {selectedMessage.date} at {selectedMessage.time}
+                        {new Date(selectedMessage.createdAt || Date.now()).toLocaleDateString()} at {new Date(selectedMessage.createdAt || Date.now()).toLocaleTimeString()}
                       </Typography>
                     </Box>
-                    <Typography variant="body1">
-                      <strong>Status:</strong>{' '}
-                      <Chip
-                        label={selectedMessage.status}
-                        color={getStatusColor(selectedMessage.status)}
-                        size="small"
-                        sx={{ ml: 1 }}
-                      />
-                    </Typography>
                   </Box>
                 </Grid>
                 <Grid item xs={12}>
@@ -466,7 +358,7 @@ const ContactMessages = () => {
                   </Typography>
                   <Paper sx={{ p: 2, bgcolor: '#f9f9f9', borderRadius: 2 }}>
                     <Typography variant="body1" sx={{ whiteSpace: 'pre-wrap' }}>
-                      {selectedMessage.message}
+                      {selectedMessage.comment}
                     </Typography>
                   </Paper>
                 </Grid>
