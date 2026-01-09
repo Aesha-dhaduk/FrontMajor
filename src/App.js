@@ -25,6 +25,7 @@ import Happycustomer from "./Components/Happycustomer";
 import Services from "./Pages/Services";
 import ContactMe from "./Components/ContactMe";
 import AddProduct from "./Components/AddProduct";
+import UserProducts from "./Components/UserProducts";
 // Admin Components
 import AdminLayout from "./Components/AdminLayout";
 import AdminDashboard from "./Components/AdminDashboard";
@@ -34,6 +35,7 @@ import ReservationRecords from "./Components/ReservationRecords";
 import ContactMessages from "./Components/ContactMessages";
 import CartProducts from "./Components/CartProducts";
 import { AuthProvider } from "./context/AuthContext";
+import Menu from "./Components/Menu";
 
 function App() {
   return (
@@ -63,6 +65,10 @@ function App() {
           <Route path="/Services" element={<Services/>}/>
           <Route path="/contactme" element={<ContactMe/>}/>
           <Route path="/AddProduct" element={<AddProduct/>}/>
+          <Route path="/products" element={<UserProducts/>}/>
+          {/* Menu page for front-side product list */}
+          <Route path="/menu" element={<Menu/>}/>
+          <Route path="/Menu" element={<Menu/>}/>
 
           {/* Admin Routes */}
           <Route path="/admin" element={<AdminLayout><AdminDashboard /></AdminLayout>}/>

@@ -45,7 +45,8 @@ const Login = () => {
 
     setLoading(true);
 
-    console.log('Attempting login with:', { email: user.email });
+    console.log('🔍 Attempting login with:', { email: user.email });
+    console.log('🌐 Making API call to: http://localhost:9090/user/login');
 
     // Call your backend API
     axios
@@ -54,23 +55,36 @@ const Login = () => {
         password: user.password
       })
       .then((res) => {
-        console.log('Login response:', res.data);
+        console.log('✅ Login response:', res.data);
+        console.log('📊 Response status:', res.status);
         setLoading(false);
         
         // Store token based on remember me
         if (rememberMe) {
+          console.log('🔑 Storing token in localStorage (remember me)');
           localStorage.setItem("authToken", res.data.token);
         } else {
+          console.log('🔑 Storing token in sessionStorage');
           sessionStorage.setItem("authToken", res.data.token);
         }
         
-        // Redirect to home page
+        // Store user data
+        if (res.data.user) {
+          console.log('👤 Storing user data:', res.data.user);
+          if (rememberMe) {
+            localStorage.setItem("user", JSON.stringify(res.data.user));
+          } else {
+            sessionStorage.setItem("user", JSON.stringify(res.data.user));
+          }
+        }
+        
+        console.log('🔄 Redirecting to home page...');
         navigate("/Home");
       })
       .catch((err) => {
         setLoading(false);
-        console.error("Login error:", err);
-        console.error("Error details:", {
+        console.error("❌ Login error:", err);
+        console.error("📊 Error details:", {
           message: err.message,
           response: err.response?.data,
           status: err.response?.status,
@@ -79,6 +93,7 @@ const Login = () => {
         
         // Handle different error types
         if (err.response) {
+          console.log('🔍 Server responded with error:', err.response.status);
           if (err.response.status === 400) {
             setError("Invalid email or password");
           } else if (err.response.status === 404) {
@@ -89,8 +104,10 @@ const Login = () => {
             setError("Login failed. Please try again.");
           }
         } else if (err.request) {
+          console.log('🔍 Network error - no response received');
           setError("Network error. Please check your connection and ensure backend is running on port 9090.");
         } else {
+          console.log('🔍 Unexpected error occurred');
           setError("An unexpected error occurred. Check console for details.");
         }
       });

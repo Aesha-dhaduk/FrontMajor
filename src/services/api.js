@@ -1,8 +1,20 @@
 import axios from 'axios';
 
+// Test backend connectivity
+export const testBackendConnection = async () => {
+  try {
+    const response = await axios.get('http://localhost:9090/test');
+    console.log('✅ Backend connection test successful:', response.data);
+    return true;
+  } catch (error) {
+    console.error('❌ Backend connection test failed:', error.message);
+    return false;
+  }
+};
+
 // Create axios instance with base URL
 const api = axios.create({
-  baseURL: process.env.REACT_APP_API_URL || 'http://localhost:9090',
+  baseURL: 'http://localhost:9090', // Force backend URL
   timeout: 10000,
   headers: {
     'Content-Type': 'application/json',
@@ -12,6 +24,14 @@ const api = axios.create({
 // Add request interceptor to include auth token
 api.interceptors.request.use(
   (config) => {
+    console.log('🌐 API Request:', {
+      method: config.method?.toUpperCase(),
+      url: config.url,
+      baseURL: config.baseURL,
+      fullURL: `${config.baseURL}${config.url}`,
+      headers: config.headers
+    });
+    
     const token = localStorage.getItem('authToken');
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
@@ -19,6 +39,30 @@ api.interceptors.request.use(
     return config;
   },
   (error) => {
+    console.error('❌ Request interceptor error:', error);
+    return Promise.reject(error);
+  }
+);
+
+// Add response interceptor to log responses
+api.interceptors.response.use(
+  (response) => {
+    console.log('✅ API Response:', {
+      status: response.status,
+      statusText: response.statusText,
+      url: response.config.url,
+      data: response.data
+    });
+    return response;
+  },
+  (error) => {
+    console.error('❌ API Response Error:', {
+      status: error.response?.status,
+      statusText: error.response?.statusText,
+      url: error.config?.url,
+      message: error.message,
+      data: error.response?.data
+    });
     return Promise.reject(error);
   }
 );
@@ -60,18 +104,37 @@ export const adminAPI = {
     api.get('/products', { params: { page, limit, search, category } }),
   getProductById: (id) => api.get(`/products/${id}`),
   createProduct: (productData) => {
-    const formData = new FormData();
-    Object.keys(productData).forEach(key => {
-      if (key === 'image' && productData[key] instanceof File) {
-        formData.append(key, productData[key]);
-      } else {
-        formData.append(key, productData[key]);
-      }
-    });
-    return api.post('/products', formData, {
+    console.log('🔧 API Service: Creating product...');
+    console.log('🌐 Base URL: http://localhost:9090');
+    console.log('🎯 Endpoint: /products/add');
+    console.log('📋 Full URL will be: http://localhost:9090/products/add');
+    
+    // If productData is already a FormData, use it directly
+    // Otherwise, create a new FormData from the object
+    let formData;
+    if (productData instanceof FormData) {
+      formData = productData;
+      console.log('📋 Using provided FormData');
+    } else {
+      formData = new FormData();
+      Object.keys(productData).forEach(key => {
+        if (key === 'image' && productData[key] instanceof File) {
+          formData.append(key, productData[key]);
+          console.log(`📎 Adding file: ${key}`, productData[key].name);
+        } else {
+          formData.append(key, productData[key]);
+          console.log(`📝 Adding field: ${key}`, productData[key]);
+        }
+      });
+    }
+    
+    console.log('🌐 Making POST request to /products/add');
+    
+    return api.post('/products/add', formData, {
       headers: { 'Content-Type': 'multipart/form-data' }
     });
   },
+  deleteProduct: (id) => api.delete(`/products/${id}`),
   updateProduct: (id, productData) => {
     const formData = new FormData();
     Object.keys(productData).forEach(key => {
@@ -106,12 +169,14 @@ export const adminAPI = {
   deleteMessage: (id) => api.delete(`/messages/${id}`),
   replyToMessage: (id, replyData) => api.post(`/messages/${id}/reply`, replyData),
   
-  // Cart API
-  getCartItems: (page = 1, limit = 10, search = '') => 
-    api.get('/cart', { params: { page, limit, search } }),
-  updateCartItemQuantity: (id, quantity) => api.patch(`/cart/${id}`, { quantity }),
-  removeCartItem: (id) => api.delete(`/cart/${id}`),
-  clearCart: () => api.delete('/cart'),
+  // Cart API (authenticated user)
+  getCart: () => api.get('/cart'),
+  addToCart: (productId, quantity = 1) =>
+    api.post('/cart/add', { productId, quantity }),
+  updateCartItemQuantity: (productId, quantity) =>
+    api.put(`/cart/${productId}`, { quantity }),
+  removeCartItem: (productId) => api.delete(`/cart/${productId}`),
+  clearCart: () => api.delete('/cart/clear'),
   
   // Reports API
   getSalesReport: (startDate, endDate) => 

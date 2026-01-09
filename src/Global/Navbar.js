@@ -14,8 +14,8 @@ import LogoutIcon from "@mui/icons-material/Logout";
 import ShoppingCartIcon from "@mui/icons-material/ShoppingCart";
 import AdminIcon from "@mui/icons-material/AdminPanelSettings";
 import { Link } from "react-router-dom";
-
-const pages = ["Home", "About", "Gallary", "Contact", "Services","My Orders"];
+ 
+const pages = ["Home", "About", "Gallary", "Contact", "Services", "Menu", "My Orders"];
 
 const Navbar = () => {
   const [anchorElNav, setAnchorElNav] = React.useState(null);

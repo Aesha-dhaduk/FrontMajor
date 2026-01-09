@@ -1,17 +1,20 @@
-import React, { useState } from "react";
+import React, { useState } from 'react';
 import {
   Box,
+  Container,
   TextField,
-  Button,
   Typography,
-  Paper,
+  Button,
   Alert,
-  CircularProgress
-} from "@mui/material";
-import { productAPI } from "../services/api";
+  CircularProgress,
+  Paper,
+} from '@mui/material';
+import { useNavigate } from 'react-router-dom';
+import { adminAPI, testBackendConnection } from '../services/api';
 import logo from "../Assets/images/logo.png";
 
 const AddProduct = () => {
+  const navigate = useNavigate();
   const [formData, setFormData] = useState({
     title: "",
     description: "",
@@ -21,6 +24,26 @@ const AddProduct = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const [connectionStatus, setConnectionStatus] = useState("");
+
+  // Test backend connection on component mount
+  React.useEffect(() => {
+    testConnection();
+  }, []);
+
+  const testConnection = async () => {
+    try {
+      setConnectionStatus("Testing connection...");
+      const isConnected = await testBackendConnection();
+      if (isConnected) {
+        setConnectionStatus("Backend connected ✅");
+      } else {
+        setConnectionStatus("Backend not connected ❌");
+      }
+    } catch (error) {
+      setConnectionStatus("Connection test failed ❌");
+    }
+  };
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -43,7 +66,33 @@ const AddProduct = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     
+    console.log('=== SUBMITTING PRODUCT ===');
+    console.log('Form data:', formData);
+    
+    // First, test backend connection
+    try {
+      console.log('🔍 Testing backend connection...');
+      const testResponse = await fetch('http://localhost:9090/test');
+      if (testResponse.ok) {
+        console.log('✅ Backend connection successful!');
+      } else {
+        console.log('❌ Backend connection failed!');
+        setError('Backend connection failed. Please check if backend is running on port 9090.');
+        return;
+      }
+    } catch (testError) {
+      console.error('❌ Backend test error:', testError);
+      setError('Cannot connect to backend. Please ensure backend is running on port 9090.');
+      return;
+    }
+    
     if (!formData.title || !formData.description || !formData.price || !formData.image) {
+      console.log('❌ Validation failed:', {
+        title: !!formData.title,
+        description: !!formData.description,
+        price: !!formData.price,
+        image: !!formData.image
+      });
       setError("All fields are required");
       return;
     }
@@ -53,6 +102,8 @@ const AddProduct = () => {
     setSuccess("");
 
     try {
+      console.log('🚀 Starting product submission...');
+      
       const formDataToSend = new FormData();
       formDataToSend.append('title', formData.title);
       formDataToSend.append('description', formData.description);
@@ -61,11 +112,33 @@ const AddProduct = () => {
       
       // Get user from sessionStorage
       const user = JSON.parse(sessionStorage.getItem('user') || '{}');
-      formDataToSend.append('userId', user._id);
-
-      const response = await productAPI.createProduct(formDataToSend);
+      console.log('User from sessionStorage:', user);
       
-      setSuccess("Product added successfully!");
+      if (user._id) {
+        formDataToSend.append('userId', user._id);
+        console.log('Added userId to form data:', user._id);
+      } else {
+        console.log('⚠️ No user ID found, proceeding without it');
+      }
+
+      console.log('📤 Sending data to API...');
+      console.log('FormData contents:');
+      for (let [key, value] of formDataToSend.entries()) {
+        console.log(`  ${key}:`, value);
+      }
+
+      // Show the exact URL being called
+      const baseURL = 'http://localhost:9090';
+      const endpoint = '/products/add';
+      const fullURL = baseURL + endpoint;
+      console.log('🌐 Full URL being called:', fullURL);
+
+      const response = await adminAPI.createProduct(formDataToSend);
+      console.log('✅ API Response:', response.data);
+      
+      setSuccess("Product added successfully! Redirecting to product list...");
+      
+      // Reset form
       setFormData({
         title: "",
         description: "",
@@ -77,8 +150,33 @@ const AddProduct = () => {
       const fileInput = document.querySelector('input[type="file"]');
       if (fileInput) fileInput.value = '';
       
+      // Navigate to product list after 1 second
+      setTimeout(() => {
+        navigate('/admin/products', { state: { refresh: true } });
+      }, 1000);
+      
     } catch (err) {
-      setError(err.response?.data?.message || "Failed to add product");
+      console.error('❌ Error adding product:', err);
+      console.error('Error response:', err.response?.data);
+      console.error('Error status:', err.response?.status);
+      console.error('Error message:', err.message);
+      console.error('Full error object:', err);
+      
+      // Show the exact error from backend
+      if (err.response?.data?.message) {
+        setError(`Backend Error: ${err.response.data.message}`);
+      } else if (err.response?.status === 404) {
+        setError(`404 Error: Endpoint not found. Check if backend is running on port 9090`);
+      } else if (err.code === 'ECONNREFUSED' || err.message.includes('Network Error')) {
+        setError(`Network Error: Cannot connect to backend. Please ensure backend is running on port 9090`);
+      } else if (err.response?.status === 500) {
+        setError(`Server Error: ${err.response?.data?.message || 'Internal server error occurred'}`);
+      } else if (err.response?.status === 400) {
+        setError(`Bad Request: ${err.response?.data?.message || 'Invalid data provided'}`);
+      } else {
+        const errorMessage = err.message || "Failed to add product";
+        setError(errorMessage);
+      }
     } finally {
       setLoading(false);
     }
@@ -131,6 +229,21 @@ const AddProduct = () => {
         {success && (
           <Alert severity="success" sx={{ mb: 2 }}>
             {success}
+          </Alert>
+        )}
+
+        {/* Connection Status */}
+        {connectionStatus && (
+          <Alert 
+            severity={connectionStatus.includes("✅") ? "success" : "error"} 
+            sx={{ mb: 2 }}
+            action={
+              <Button size="small" onClick={testConnection}>
+                Test Again
+              </Button>
+            }
+          >
+            {connectionStatus}
           </Alert>
         )}
 

@@ -66,29 +66,35 @@ const Registration = () => {
     };
 
     // Call your backend API
-    console.log('Attempting registration with data:', userData);
+    console.log('🔍 Attempting registration with data:', userData);
+    console.log('🌐 Making API call to: http://localhost:9090/user/register');
     
     axios
       .post("http://localhost:9090/user/register", userData)
       .then((res) => {
-        console.log('Registration response:', res.data);
+        console.log('✅ Registration response:', res.data);
+        console.log('📊 Response status:', res.status);
         setLoading(false);
         setSuccess("Registration successful! Redirecting to login...");
         
         // Store token if returned
         if (res.data.token) {
+          console.log('🔑 Storing token in localStorage');
           localStorage.setItem("authToken", res.data.token);
+        } else {
+          console.log('⚠️ No token received in response');
         }
         
         // Redirect to login after 2 seconds
         setTimeout(() => {
+          console.log('🔄 Redirecting to login page...');
           navigate("/login");
         }, 2000);
       })
       .catch((err) => {
         setLoading(false);
-        console.error("Registration error:", err);
-        console.error("Error details:", {
+        console.error("❌ Registration error:", err);
+        console.error("📊 Error details:", {
           message: err.message,
           response: err.response?.data,
           status: err.response?.status,
@@ -97,6 +103,7 @@ const Registration = () => {
         
         // Handle different error types
         if (err.response) {
+          console.log('🔍 Server responded with error:', err.response.status);
           if (err.response.status === 400) {
             setError(err.response.data.message || "User already exists or invalid data");
           } else if (err.response.status === 500) {
@@ -105,8 +112,10 @@ const Registration = () => {
             setError("Registration failed. Please try again.");
           }
         } else if (err.request) {
+          console.log('🔍 Network error - no response received');
           setError("Network error. Please check your connection and ensure backend is running on port 9090.");
         } else {
+          console.log('🔍 Unexpected error occurred');
           setError("An unexpected error occurred. Check console for details.");
         }
       });

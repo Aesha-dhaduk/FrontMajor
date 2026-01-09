@@ -7,6 +7,7 @@ import Available from '../Components/Available'
 import Team from '../Components/Team'
 import Discover from '../Components/Discover'
 import Happycustomer from '../Components/Happycustomer'
+import Menu from '../Components/Menu'
 
 const Home = () => {
   return (
@@ -16,6 +17,7 @@ const Home = () => {
       <About1/>
       <Gallery1/>
       <Available/>
+      <Menu/>
       <Team/>
       <Happycustomer/>
     </Box>
